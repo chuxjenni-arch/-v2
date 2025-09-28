@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>儀器合約注意事項</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root{
+    --page-w:210mm; --page-h:297mm; --page-pad:12mm;
+    --brand-blue:#004d99;
+    --ink:#333;
+    --muted:#555;
+    --border:#d0d7de;
+    --hl:#6a1b9a;            /* 紫色主色 */
+    --hl-bg:#f3e5f5;         /* 淡紫底 */
+    --hl-bg-strong:#ede7f6;  /* 稍深淡紫 */
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", Arial, sans-serif;
+    margin: 0;
+    background:#f4ffec; color:var(--ink);
+  }
+  .container {
+    max-width: 960px; margin: 16px auto; background:#fff; padding: 20px;
+    box-shadow:0 4px 12px rgba(0,0,0,.08); border-radius:12px;
+  }
+  h1{
+    text-align:center; color:var(--brand-blue); border-bottom:3px solid var(--brand-blue);
+    padding:12px 8px 16px; margin:4px 0 24px;
+    font-weight:700; font-size:clamp(18px,2.6vw,28px);
+  }
+  .input-group{ margin-bottom:12px; }
+  .input-group label{ display:block; margin:0 0 6px; font-weight:600; color:var(--muted); }
+  .input-group input, .input-group select{
+    width:100%; padding:12px; border:1px solid var(--border); border-radius:8px; font-size:16px;
+  }
+  .input-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .button-group{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+  #generateBtn, #pdfExportBtn{
+    padding:12px; border:none; border-radius:10px; cursor:pointer; font-size:18px;
+  }
+  #generateBtn{ background:#2e7d32; color:#fff; }
+  #generateBtn:hover{ filter:brightness(0.95); }
+  #pdfExportBtn{ background:#0b5ed7; color:#fff; display:none; }
+  #pdfExportBtn:hover{ filter:brightness(0.95); }
+
+  #output-container{
+    margin-top:20px; padding:16px; border:2px dashed #d7d7d7; background:#fafafa; border-radius:10px;
+    overflow:auto;
+  }
+
+  /* --- A4 內容頁：略縮 0.5mm 避免空白頁 --- */
+  #pdf-content-wrapper{
+    width:var(--page-w); height:calc(var(--page-h) - 0.5mm); padding:var(--page-pad);
+    box-sizing:border-box; background:#fff; margin:0 auto; overflow:hidden;
+    font-family:"Times New Roman", "Noto Serif TC", serif; font-size:12pt; line-height:1.35;
+    transform-origin: top left;
+  }
+
+  .document-title{ text-align:center; font-size:16pt; font-weight:700; margin:0 0 4px; }
+  .document-subtitle{ text-align:center; font-size:13pt; margin:0 0 8px; border-bottom:1px solid #000; padding-bottom:4px; }
+
+  /* 資訊區：雙欄，欄內鍵值對齊 */
+  .info-group{ margin:8px 0 10px; }
+  .info-grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:8px 16px;
+  }
+  .kv{
+    display:grid;
+    grid-template-columns: max-content 1fr;
+    align-items:center;
+    column-gap:8px;
+    min-height:24px;
+  }
+  .kv .k{ font-weight:600; color:#000; min-width:88px; }
+  .kv .v{ border-bottom:1px dashed #bbb; padding:1px 2px 2px; }
+
+  .highlight{ font-weight:700; color:var(--hl); background:var(--hl-bg); padding:1px 4px; border-radius:3px; }
+  .highlight-amount{
+    font-weight:700;
+    color:var(--hl);
+    background:var(--hl-bg-strong);
+    padding:1px 4px;
+    border-radius:3px;
+    line-height:1;
+    display:inline-block;
+    vertical-align:middle;
+  }
+  .section-title{ font-weight:700; color:var(--brand-blue); margin-top:10px; display:block; }
+  .section-title.red { color:#d32f2f; }
+
+  /* 第二、三行縮排一個字寬 */
+  .cont { padding-left:0.1em; }  /* 想再前/後移，只要改這裡的 1em */
+
+  #pdf-content-wrapper p{ margin:4px 0; }
+  #pdf-content-wrapper ol{ margin:4px 0 6px 20px; padding-left:2px; }
+  #pdf-content-wrapper, #pdf-content-wrapper *{ page-break-inside:avoid; }
+  @page{ margin:0; }
+
+  /* --- 手機與平板最佳化 --- */
+  @media (max-width: 768px){
+    .container{ margin:8px; padding:14px; }
+    .input-row{ grid-template-columns:1fr; }
+    .button-group{ grid-template-columns:1fr; position:sticky; bottom:0; background:#fff; padding-bottom:6px; }
+    .info-grid{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>【奇美醫療財團法人奇美醫院】儀器合約注意事項</h1>
+
+    <!-- 表單（完整保留） -->
+    <form id="contractForm">
+      <div class="input-group">
+        <label for="campusSelect">請選擇院區:</label>
+        <select id="campusSelect" required>
+          <option value="" disabled selected>-- 請選擇院區 --</option>
+          <option value="總院">總院</option>
+          <option value="佳里">佳里</option>
+          <option value="柳營">柳營</option>
+        </select>
+      </div>
+
+      <div class="input-row">
+        <div class="input-group">
+          <label for="orderNumber">請購單編號:</label>
+          <input type="text" id="orderNumber" placeholder="請輸入請購單編號" required>
+        </div>
+        <div class="input-group">
+          <label for="productName">儀器/設備 品名:</label>
+          <input type="text" id="productName" placeholder="例如：關節鏡" required>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label for="deliveryDate">約交日:</label>
+        <input type="text" id="deliveryDate" placeholder="例如：114/12/19" required>
+      </div>
+
+      <div class="input-row">
+        <div class="input-group">
+          <label for="processorName">採購經辦姓名:</label>
+          <input type="text" id="processorName" placeholder="請輸入經辦姓名" required>
+        </div>
+        <div class="input-group">
+          <label for="processorExt">採購經辦分機:</label>
+          <input type="text" id="processorExt" placeholder="請輸入分機號碼" required>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label for="totalAmount">合約總金額 (僅輸入數字):</label>
+        <input type="number" id="totalAmount" placeholder="例如：191000" min="0" step="0.01" required>
+      </div>
+
+      <div class="button-group">
+        <button type="submit" id="generateBtn">生成合約注意事項</button>
+        <button type="button" id="pdfExportBtn">匯出 PDF 檔案</button>
+      </div>
+    </form>
+
+    <!-- 生成預覽 -->
+    <div id="output-container">
+      <p style="text-align:center;color:#888;">請輸入上方資訊並點擊按鈕生成文件</p>
+    </div>
+  </div>
+
+<script>
+  // 院區與電話
+  const CAMPUS_DATA = {
+    "總院": { name: "奇美醫療財團法人奇美醫院 (總院)", phone: "06-2812811" },
+    "佳里": { name: "奇美醫療財團法人奇美醫院 (佳里院區)", phone: "06-7263333" },
+    "柳營": { name: "奇美醫療財團法人奇美醫院 (柳營院區)", phone: "06-6226999" }
+  };
+
+  const contractForm = document.getElementById('contractForm');
+  const pdfExportBtn = document.getElementById('pdfExportBtn');
+  const outputContainer = document.getElementById('output-container');
+  let currentOrderNumber = "";
+
+  function fitPreviewToScreen() {
+    const el = document.getElementById('pdf-content-wrapper');
+    if (!el) return;
+    const rawWidthPx = el.offsetWidth || el.getBoundingClientRect().width;
+    const vw = Math.min(window.innerWidth, document.documentElement.clientWidth);
+    const padding = 16;
+    let scale = (vw - padding) / rawWidthPx;
+    if (scale > 1) scale = 1;
+    el.style.transformOrigin = 'top left';
+    el.dataset.previewScale = scale.toString();
+    el.style.transform = `scale(${scale})`;
+  }
+
+  window.addEventListener('resize', fitPreviewToScreen);
+
+  contractForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    generateContract();
+  });
+
+  pdfExportBtn.addEventListener('click', exportToPDF);
+
+  function formatCurrency(number) {
+    return number.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  }
+
+  function generateContract() {
+    const campusKey     = document.getElementById('campusSelect').value;
+    const orderNumber   = document.getElementById('orderNumber').value.trim();
+    const productName   = document.getElementById('productName').value.trim();
+    const deliveryDate  = document.getElementById('deliveryDate').value.trim();
+    const totalAmount   = parseFloat(document.getElementById('totalAmount').value);
+    const processorName = document.getElementById('processorName').value.trim();
+    const processorExt  = document.getElementById('processorExt').value.trim();
+
+    if (!campusKey) { outputContainer.innerHTML = '<p style="color:#b00020;text-align:center;">請先選擇院區。</p>'; pdfExportBtn.style.display='none'; return; }
+    if (isNaN(totalAmount) || totalAmount <= 0) { outputContainer.innerHTML = '<p style="color:#b00020;text-align:center;">請輸入有效的合約總金額。</p>'; pdfExportBtn.style.display='none'; return; }
+
+    const campusInfo = CAMPUS_DATA[campusKey];
+    currentOrderNumber = orderNumber;
+
+    const amount20Percent = totalAmount * 0.20;
+    const amount30Percent = totalAmount * 0.30;
+    const formatted20 = formatCurrency(amount20Percent);
+    const formatted30 = formatCurrency(amount30Percent);
+
+    const contractContent = `
+<div id="pdf-content-wrapper">
+  <div class="document-title">${campusInfo.name}</div>
+  <div class="document-subtitle">【儀器合約注意事項】</div>
+
+  <div class="info-group">
+    <div class="info-grid">
+      <div class="kv"><div class="k">請購單編號：</div><div class="v"><span class="highlight">${orderNumber}</span></div></div>
+      <div class="kv"><div class="k">醫院電話：</div><div class="v"><span class="highlight">${campusInfo.phone}</span>　分機：<span class="highlight">${processorExt}</span></div></div>
+      <div class="kv"><div class="k">品名：</div><div class="v"><span class="highlight">${productName}</span></div></div>
+      <div class="kv"><div class="k">經辦人：</div><div class="v"><span class="highlight">${processorName}</span></div></div>
+    </div>
+  </div>
+
+  <p>空白合約為 <b>一式兩份正本、一本副本</b>（副本僅需作前四頁即可）。</p>
+
+  <ol>
+    <li>合約內容之 <b>品名、規格、數量（大寫）</b> 皆須填寫完整。</li>
+    <li><b>交貨期限</b> 需與請購單之 <b>約交日</b> 一致。約交日：<span class="highlight">${deliveryDate}</span></li>
+    <li>總價、保固年限需固定 <b>大寫</b>（壹、貳、參、肆、伍……）。</li>
+
+    <!-- 這個條目改為「第二、三行少縮一格」 -->
+    <li>
+      合約製作同時需付總價 <b>20%</b> 之 <b>履約保固金</b>
+      （公司支票 <span class="highlight-amount">$ ${formatted20}</span>）
+      <div class="cont"><b>若無保證人</b> 其需支付總額 <b>30%</b> 履約保固金
+      （公司支票 <span class="highlight-amount">$ ${formatted30}</span>）</div>
+      <div class="cont">支票影本需浮貼於支票影本黏貼處，並檢附支票正本。</div>
+    </li>
+
+    <li>兩份正本皆需貼印花（各貼 12 元，共 24 元）。</li>
+    <li>乙方、保證人皆需蓋公司大小章。</li>
+    <li>若儀器無額外零配件，需於零配件表填寫 <b>「以下空白」</b>。</li>
+    <li>廠商保密切結書需蓋公司大小章。</li>
+    <li>合約內容需附報價單（原報價日期及議價金額）、型錄（影本可）、授權書及衛署許可證。</li>
+    <li>合約請裝訂完後再蓋騎縫章，若有修改請蓋小章。</li>
+    <li>外部人員保密切結書需業務本人親筆簽名或蓋章，勿僅是電子簽名。</li>
+  </ol>
+
+  <p class="section-title red">交機注意：</p>
+  <p style="margin-left:12px;">需提前一天通知以下三單位，以便點交及作帳。</p>
+  <ol>
+    <li>補給組</li>
+    <li>醫工組</li>
+    <li>使用單位</li>
+  </ol>
+
+  <p style="font-weight:bold; margin-top:8px;">※ 於交機時，一併檢附該筆請購單之發票；如為電子發票，需將電子發票證明聯印出。</p>
+  <p style="font-weight:bold;">請於交貨前完成合約簽訂，謝謝。</p>
+
+</div>
+`;
+
+    outputContainer.innerHTML = contractContent;
+
+    fitPreviewToScreen();
+    pdfExportBtn.style.display = 'block';
+  }
+
+  function exportToPDF() {
+    const el = document.getElementById('pdf-content-wrapper');
+    if (!el) return;
+
+    const prevPreviewScale = el.dataset.previewScale || '';
+    el.style.transform = '';
+
+    const PAGE_H_MM = 297;
+    const SAFE_H_MM = PAGE_H_MM - 0.5;
+
+    const contentPx = el.scrollHeight;
+    const pxPerMm = contentPx / SAFE_H_MM;
+    const contentHeightMm = contentPx / pxPerMm;
+
+    if (contentHeightMm > SAFE_H_MM) {
+      const scale = SAFE_H_MM / contentHeightMm;
+      el.style.transformOrigin = 'top left';
+      el.style.transform = `scale(${scale})`;
+      el.style.height = `calc(${PAGE_H_MM}mm - 0.5mm)`;
+      el.style.overflow = 'hidden';
+    }
+
+    const opt = {
+      margin:[0,0,0,0],
+      filename:`奇美合約注意事項_${currentOrderNumber || '未命名'}.pdf`,
+      image:{ type:'jpeg', quality:0.98 },
+      html2canvas:{ scale:2, useCORS:true, scrollX:0, scrollY:0, windowWidth:document.documentElement.scrollWidth },
+      jsPDF:{ unit:'mm', format:'a4', orientation:'portrait' },
+      pagebreak:{ mode:['css','avoid-all'] }
+    };
+
+    pdfExportBtn.disabled = true;
+    pdfExportBtn.textContent = '生成中...';
+
+    html2pdf().set(opt).from(el).save()
+      .then(()=>{
+        el.style.transform = prevPreviewScale ? `scale(${prevPreviewScale})` : '';
+        pdfExportBtn.disabled = false;
+        pdfExportBtn.textContent = '匯出 PDF 檔案';
+      })
+      .catch(err=>{
+        console.error(err);
+        el.style.transform = prevPreviewScale ? `scale(${prevPreviewScale})` : '';
+        pdfExportBtn.disabled = false;
+        pdfExportBtn.textContent = '匯出失敗，請重試';
+      });
+  }
+</script>
+</body>
+</html>
